@@ -1,0 +1,50 @@
+# Import the packages
+from ultralytics import YOLO
+from ultralytics import solutions
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import cv2
+import torch
+
+# Capture video
+cap = cv2.VideoCapture("input_path.mp4")
+assert cap.isOpened(), "Error reading video file"
+
+# Region points
+region_points = [(0, 0), (0, 0)] # draw a line in the video to count  
+
+# Video writer
+w, h, fps = (int(cap.get(x)) for x in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT, cv2.CAP_PROP_FPS))
+video_writer = cv2.VideoWriter("output_path.avi", cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+
+# Change device to gpu with you have Nvidea gpu
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# Initialize object counter object
+counter = solutions.ObjectCounter(
+    show=True,  # display the output
+    region=region_points,  # pass region points
+    model="yolo26n.pt",    # model="yolo26n-obb.pt" for object counting with OBB model.
+    device= device,        # change cpu to gpu
+    classes=[2,3,5,7],     # classes choice
+    )
+
+# Process video
+while cap.isOpened():
+    success, im0 = cap.read()
+
+    if not success:
+        print("Video frame is empty or processing is complete.")
+        break
+
+    results = counter(im0)
+
+
+    # print(results)  # access the output
+
+    video_writer.write(results.plot_im)  # write the processed frame.
+
+cap.release()
+video_writer.release()
+cv2.destroyAllWindows()  # destroy all opened windows
